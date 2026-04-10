@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+
+# PyInstaller / Nuitka
+build/
+dist/
+*.spec
+*.exe
+*.manifest
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Project specific
+resources/icon.jpg  # если это ваш личный файл
+logs/
+temp/
+tmp_frames/
+out_frames/
+
+# Secret/Config
+config.ini
+*.pem
+*.key

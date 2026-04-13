@@ -4,7 +4,6 @@ Worker для асинхронного выполнения команд RealESR
 """
 
 import subprocess
-from pathlib import Path
 from typing import List
 
 from PySide6.QtCore import QThread, Signal
@@ -22,7 +21,6 @@ class Worker(QThread):
 
     file_completed = Signal(int, int)  # (processed, total)
     all_completed = Signal()
-    output_path_signal = Signal(str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -52,7 +50,7 @@ class Worker(QThread):
 
     def _run_single_command(self, command: List[str]) -> None:
         """
-        Выполняет одну команду и отправляет путь к выходной папке.
+        Выполняет одну команду.
         
         Args:
             command: список аргументов для subprocess
@@ -68,12 +66,3 @@ class Worker(QThread):
             text=True,
             check=False  # Явно указываем, что не проверяем код возврата
         )
-
-        # Извлекаем и отправляем выходную папку
-        try:
-            output_idx = command.index("-o") + 1
-            output_path = command[output_idx]
-            self.output_path_signal.emit(str(Path(output_path).parent))
-        except (ValueError, IndexError):
-            # Если команда некорректна — игнорируем
-            pass

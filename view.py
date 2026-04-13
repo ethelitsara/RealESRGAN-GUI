@@ -2,7 +2,7 @@
 Представление приложения RealESRGAN GUI.
 Содержит все UI-компоненты и их компоновку.
 """
-from pathlib import Path
+from dataclasses import dataclass
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -13,6 +13,45 @@ from PySide6.QtWidgets import (
 
 from utils import format_path
 
+
+@dataclass
+class ImageWidgets:
+    """Группа виджетов для вкладки изображений."""
+    input_btn: QPushButton
+    output_btn: QPushButton
+    clear_btn: QPushButton
+    count_label: QLabel
+    output_label: QLabel
+    scale_box: QComboBox
+    model_box: QComboBox
+    advanced_check: QCheckBox
+    tile_input: QLineEdit
+    gpu_input: QLineEdit
+    tta_check: QCheckBox
+    start_btn: QPushButton
+    log_btn: QPushButton
+    clear_log_btn: QPushButton
+    log_output: QTextEdit
+
+@dataclass
+class VideoWidgets:
+    """Группа виджетов для вкладки видео."""
+    input_btn: QPushButton
+    output_btn: QPushButton
+    clear_btn: QPushButton
+    count_label: QLabel
+    output_label: QLabel
+    scale_box: QComboBox
+    model_box: QComboBox
+    keep_temp_check: QCheckBox
+    advanced_check: QCheckBox
+    tile_input: QLineEdit
+    gpu_input: QLineEdit
+    tta_check: QCheckBox
+    start_btn: QPushButton
+    log_btn: QPushButton
+    clear_log_btn: QPushButton
+    log_output: QTextEdit
 
 class MainView(QWidget):
     """
@@ -151,8 +190,91 @@ class MainView(QWidget):
         widget = QWidget()
         layout = QVBoxLayout()
 
-        temp_label = QLabel("Видео режим будет добавлен позже")
-        layout.addWidget(temp_label)
+        # === Строка выбора файлов ===
+        selection_layout = QHBoxLayout()
+        self.video_input_btn = QPushButton("Выбрать видео")
+        self.video_output_btn = QPushButton("Выбрать папку вывода")
+        selection_layout.addWidget(self.video_input_btn)
+        selection_layout.addWidget(self.video_output_btn)
+
+        # Количество файлов и кнопка очистки
+        input_files_layout = QHBoxLayout()
+        self.video_input_label = QLabel("Количество видео: 0")
+        self.video_input_label.setWordWrap(True)
+        self.video_input_label.setStyleSheet("color:gray; font-size:12px;")
+        self.video_clear_btn = QPushButton("Очистить список")
+        input_files_layout.addWidget(self.video_input_label)
+        input_files_layout.addWidget(self.video_clear_btn)
+
+        # Папка вывода
+        self.video_output_label = QLabel("Папка вывода: не выбрана")
+        self.video_output_label.setWordWrap(True)
+        self.video_output_label.setStyleSheet("color:gray; font-size:12px;")
+
+        # === Масштаб ===
+        scale_layout = QHBoxLayout()
+        self.video_scale_box = QComboBox()
+        self.video_scale_box.addItems(["2", "3", "4"])
+        scale_layout.addWidget(QLabel("Scale"))
+        scale_layout.addWidget(self.video_scale_box)
+        scale_layout.addStretch()
+
+        # === Модель ===
+        model_layout = QHBoxLayout()
+        self.video_model_box = QComboBox()
+        self.video_model_box.addItems([
+            "realesr-animevideov3",
+            "realesrgan-x4plus",
+            "realesrgan-x4plus-anime"
+        ])
+        model_layout.addWidget(QLabel("Model"))
+        model_layout.addWidget(self.video_model_box)
+        model_layout.addStretch()
+
+        # === Сохранять временные кадры ===
+        self.keep_temp_check = QCheckBox("Сохранять временные кадры (для отладки)")
+
+        # === Продвинутые настройки ===
+        self.video_advanced_check = QCheckBox("Продвинутые настройки")
+
+        self.video_tile_input = QLineEdit()
+        self.video_tile_input.setPlaceholderText("Tile size (0 = auto)")
+        self.video_tile_input.hide()
+
+        self.video_gpu_input = QLineEdit()
+        self.video_gpu_input.setPlaceholderText("GPU id (auto/0/1)")
+        self.video_gpu_input.hide()
+
+        self.video_tta_check = QCheckBox("TTA")
+        self.video_tta_check.hide()
+
+        # === Кнопки управления ===
+        button_layout = QHBoxLayout()
+        self.video_start_btn = QPushButton("Старт")
+        self.video_log_btn = QPushButton("Показать лог")
+        self.video_clear_log_btn = QPushButton("Очистить лог")
+        button_layout.addWidget(self.video_start_btn)
+        button_layout.addWidget(self.video_log_btn)
+        button_layout.addWidget(self.video_clear_log_btn)
+        button_layout.addStretch()
+
+        # === Лог-вывод ===
+        self.video_log_output = QTextEdit()
+        self.video_log_output.hide()
+
+        # === Сборка layout ===
+        layout.addLayout(selection_layout)
+        layout.addLayout(input_files_layout)
+        layout.addWidget(self.video_output_label)
+        layout.addLayout(scale_layout)
+        layout.addLayout(model_layout)
+        layout.addWidget(self.keep_temp_check)
+        layout.addWidget(self.video_advanced_check)
+        layout.addWidget(self.video_tile_input)
+        layout.addWidget(self.video_gpu_input)
+        layout.addWidget(self.video_tta_check)
+        layout.addLayout(button_layout)
+        layout.addWidget(self.video_log_output)
         layout.addStretch()
 
         widget.setLayout(layout)
@@ -160,97 +282,44 @@ class MainView(QWidget):
 
     # === Публичные методы для контроллера ===
 
-    # Команды файлов и папок
-    def set_input_files_count(self, count: int) -> None:
-        """
-        Обновляет отображение количества выбранных файлов.
-        
-        Args:
-            count: количество файлов
-        """
-        self.input_path_label.setText(f"Файлы: {count} шт.")
+    # Получение групп виджетов
+    def get_image_widgets(self) -> ImageWidgets:
+        """Возвращает все виджеты вкладки изображений в виде одного объекта."""
+        return ImageWidgets(
+            input_btn=self.input_btn,
+            output_btn=self.output_btn,
+            clear_btn=self.input_clear_btn,
+            count_label=self.input_path_label,
+            output_label=self.output_path_label,
+            scale_box=self.scale_box,
+            model_box=self.model_box,
+            advanced_check=self.advanced_check,
+            tile_input=self.tile_input,
+            gpu_input=self.gpu_input,
+            tta_check=self.tta_check,
+            start_btn=self.start_btn,
+            log_btn=self.log_btn,
+            clear_log_btn=self.clear_log_btn,
+            log_output=self.log_output
+        )
 
-    def set_output_folder(self, path: str) -> None:
-        """
-        Обновляет отображение выбранной папки вывода.
-        
-        Args:
-            path: путь к папке
-        """
-        formatted = format_path(path)
-        self.output_path_label.setText(f"Папка: {formatted}")   
-
-    # Команды параметров
-    def set_scale_enabled(self, enabled: bool) -> None:
-        """
-        Включает/отключает выбор масштаба.
-        
-        Args:
-            enabled: True - доступен, False - заблокирован
-        """
-        self.scale_box.setEnabled(enabled)
-
-    def get_scale(self) -> int:
-        """Возвращает выбранный масштаб."""
-        return int(self.scale_box.currentText())
-
-    def get_model_name(self) -> str:
-        """Возвращает выбранное имя модели."""
-        return self.model_box.currentText()
-
-    # Команды скрытого меню
-    def get_advanced_visible(self) -> bool:
-        """Возвращает видимость продвинутых настроек."""
-        return self.advanced_check.isChecked()
-
-    def set_advanced_visible(self, visible: bool) -> None:
-        """Устанавливает видимость продвинутых настроек."""
-        self.tile_input.setVisible(visible)
-        self.gpu_input.setVisible(visible)
-        self.tta_check.setVisible(visible)
-
-    def get_tile_size(self) -> int:
-        """
-        Возвращает размер тайла из поля ввода.
-        
-        Returns:
-            0 если поле пустое или содержит 0
-        """
-        text = self.tile_input.text()
-        return int(text) if text else 0
-
-    def get_gpu_id(self) -> str:
-        """
-        Возвращает ID GPU из поля ввода.
-        
-        Returns:
-            "auto" если поле пустое, иначе введённое значение
-        """
-        text = self.gpu_input.text()
-        return text if text else "auto"
-
-    def get_tta_enabled(self) -> bool:
-        """Возвращает состояние чекбокса TTA."""
-        return self.tta_check.isChecked()
-
-    # Команды лога
-    def append_log(self, message: str) -> None:
-        """
-        Добавляет сообщение в лог-вывод.
-        
-        Args:
-            message: текст сообщения
-        """
-        self.log_output.append(message)
-
-    def clear_log(self) -> None:
-        """Очищает лог-вывод."""
-        self.log_output.clear()
-
-    def set_log_visible(self, visible: bool) -> None:
-        """Устанавливает видимость панели лога."""
-        self.log_output.setVisible(visible)
-
-    def is_log_visible(self) -> bool:
-        """Возвращает видимость панели лога."""
-        return self.log_output.isVisible()
+    def get_video_widgets(self) -> VideoWidgets:
+        """Возвращает все виджеты вкладки видео в виде одного объекта."""
+        return VideoWidgets(
+            input_btn=self.video_input_btn,
+            output_btn=self.video_output_btn,
+            clear_btn=self.video_clear_btn,
+            count_label=self.video_input_label,
+            output_label=self.video_output_label,
+            scale_box=self.video_scale_box,
+            model_box=self.video_model_box,
+            keep_temp_check=self.keep_temp_check,
+            advanced_check=self.video_advanced_check,
+            tile_input=self.video_tile_input,
+            gpu_input=self.video_gpu_input,
+            tta_check=self.video_tta_check,
+            start_btn=self.video_start_btn,
+            log_btn=self.video_log_btn,
+            clear_log_btn=self.video_clear_log_btn,
+            log_output=self.video_log_output
+        )

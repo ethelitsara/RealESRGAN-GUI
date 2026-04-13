@@ -2,40 +2,8 @@
 import hashlib
 import time
 from pathlib import Path
-from typing import List
 
-from model import TaskConfig
-
-
-def build_command(config: TaskConfig) -> List[str]:
-    """
-    Строит командную строку для RealESRGAN на основе конфигурации.
-    
-    Args:
-        config: конфигурация задачи
-        
-    Returns:
-        список аргументов для subprocess
-    """
-    cmd = [
-        "realesrgan-ncnn-vulkan.exe",
-        "-i", config.input_path,
-        "-o", config.output_path,
-        "-s", str(config.scale),
-        "-n", config.model_name
-    ]
-
-    # Дополнительные параметры (только если не равны значениям по умолчанию)
-    if config.tile_size != 0:
-        cmd += ["-t", str(config.tile_size)]
-
-    if config.gpu_id != "auto":
-        cmd += ["-g", str(config.gpu_id)]
-
-    if config.tta:
-        cmd.append("-x")
-
-    return cmd
+from model import TaskConfig, AppModel
 
 
 def format_path(path: str, max_length: int = 30) -> str:
@@ -85,7 +53,6 @@ def format_path(path: str, max_length: int = 30) -> str:
 
     return "..."
 
-
 def generate_hash(source, length: int = 8) -> str:
     """
     Генерирует короткий хеш на основе строки и времени.
@@ -99,7 +66,6 @@ def generate_hash(source, length: int = 8) -> str:
     """
     unique_str = f"{time.time()}{source}"
     return hashlib.md5(unique_str.encode()).hexdigest()[:length]
-
 
 def generate_output_path(input_path: Path, output_folder: Path) -> Path:
     """
@@ -117,3 +83,29 @@ def generate_output_path(input_path: Path, output_folder: Path) -> Path:
     short_hash = generate_hash(input_path)
     new_name = f"{input_path.stem}_{short_hash}{input_path.suffix}"
     return output_folder / new_name
+
+def create_task_config(
+        model: AppModel,
+        index: int,
+        **extra_kwargs
+) -> TaskConfig:
+    """
+    Создаёт TaskConfig для файла по индексу.
+
+    Args:
+        model: модель приложения
+        index: индекс файла в списках файлов
+        **extra_kwargs: дополнительные параметры модели (для видео)
+    Returns:
+        TaskConfig: конфигурация для обработки
+    """
+    return TaskConfig(
+        input_path=model.input_paths[index],
+        output_path=model.output_paths[index],
+        scale=model.scale,
+        model_name=model.model_name,
+        tile_size=model.tile_size,
+        gpu_id=model.gpu_id,
+        tta=model.tta,
+        **extra_kwargs
+    )

@@ -1,4 +1,4 @@
-"""Модели данных для приложения RealESRGAN GUI."""
+"""Модели данных"""
 from dataclasses import dataclass
 from typing import List
 
@@ -14,12 +14,16 @@ class TaskConfig:
     gpu_id: str = "auto"
     tta: bool = False
 
+    # Дополнительные флаги для видео
+    keep_temp: bool = False
+
 class AppModel:
     """
     Основная модель приложения.
     Хранит состояние интерфейса и настройки пользователя.
     """
-    EXTENSIONS = ["*.jpg", "*.jpeg", "*.png"]
+    EXTENSIONS_IMAGES = ["*.jpg", "*.jpeg", "*.png", "*.webp"]
+    EXTENSIONS_VIDEO = ["*.mp4", "*.avi", "*.mov", "*.mkv", "*.webm", "*.flv"]
 
     def __init__(self):
         # Входные/выходные данные
@@ -34,13 +38,10 @@ class AppModel:
         self.gpu_id: str = "auto"
         self.tta: bool = False
 
+        # Дополнительные параметры обработки (только для видео)
+        self.keep_temp_frames: bool = False
+
     @property
     def files_count(self) -> int:
         """Количество выбранных файлов."""
         return len(self.input_paths)
-
-    def clear(self) -> None:
-        """Очищает все данные (для нового сеанса)."""
-        self.input_paths.clear()
-        self.output_paths.clear()
-        self.output_folder = ""

@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 from typing import List
 
-from model import AppModel, TaskConfig
+from model import TaskConfig
 
 
 def build_command(config: TaskConfig) -> List[str]:
@@ -117,24 +117,3 @@ def generate_output_path(input_path: Path, output_folder: Path) -> Path:
     short_hash = generate_hash(input_path)
     new_name = f"{input_path.stem}_{short_hash}{input_path.suffix}"
     return output_folder / new_name
-
-
-def create_base_config(model: AppModel) -> TaskConfig:
-    """
-    Создаёт базовую конфигурацию задачи из модели.
-    
-    Args:
-        model: модель приложения
-        
-    Returns:
-        TaskConfig с параметрами из модели (без путей ввода/вывода)
-    """
-    return TaskConfig(
-        input_path="",
-        output_path="",
-        scale=model.scale,
-        model_name=model.model_name,
-        tile_size=model.tile_size,
-        gpu_id=model.gpu_id,
-        tta=model.tta
-    )

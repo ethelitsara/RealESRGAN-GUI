@@ -4,7 +4,7 @@ Worker для асинхронного выполнения команд RealESR
 """
 
 import subprocess
-from typing import List
+from typing import List, Optional
 
 from PySide6.QtCore import QThread, Signal
 
@@ -23,46 +23,58 @@ class Worker(QThread):
     all_completed = Signal()
 
     def __init__(self) -> None:
+        """Инициализирует рабочий поток с пустым списком команд."""
         super().__init__()
-        self._commands: List[List[str]] = []
+        self._command_groups: List[List[List[str]]] = []  # Список команд для выполнения
 
-    def set_commands(self, commands: List[List[str]]) -> None:
+    def set_commands(self, command_groups: List[List[List[str]]]) -> None:
         """
-        Устанавливает список команд для выполнения.
+        Устанавливает группы команд для выполнения.
         
         Args:
-            commands: список команд, где каждая команда — список аргументов
+            command_groups: список групп, где каждая группа - список команд для одного файла
+                           Для изображений: [[cmd1], [cmd2], ...]
+                           Для видео: [[cmd1, cmd2, cmd3, cmd4], [cmd1, cmd2, cmd3, cmd4], ...
         """
-        self._commands = commands
+        self._command_groups = command_groups
 
     def run(self) -> None:
-        """Выполняет все команды последовательно."""
-        if not self._commands:
+        """
+        Выполняет все группы команд последовательно.
+        Этот метод вызывается автоматически при запуске потока.
+        """
+        if not self._command_groups:
             return
 
-        total = len(self._commands)
+        total_groups = len(self._command_groups)
 
-        for idx, command in enumerate(self._commands, start=1):
-            self._run_single_command(command)
-            self.file_completed.emit(idx, total)
+        for group_idx, command_group in enumerate(self._command_groups, start=1):
+            # Выполняем все команды в группе (для одного видео)
+            for command in command_group:
+                self._run_single_command(command)
+
+            # Сигнализируем о завершении целой группы (одного видео)
+            self.file_completed.emit(group_idx, total_groups)
 
         self.all_completed.emit()
 
     def _run_single_command(self, command: List[str]) -> None:
         """
-        Выполняет одну команду.
+        Выполняет одну команду через subprocess.
         
         Args:
             command: список аргументов для subprocess
+            
+        Note:
+            check=False означает, что мы не выбрасываем исключение 
+            при ненулевом коде возврата. Это важно, потому что программа 
+            может завершиться с ошибкой, но мы не хотим, чтобы worker падал — 
+            ошибка будет видна в логах.
         """
-        # Запускаем процесс и ждём завершения
-        # check=False означает, что мы не выбрасываем исключение при ненулевом коде возврата
-        # Это важно, потому что программа может завершиться с ошибкой,
-        # но мы не хотим, чтобы worker падал — ошибка будет видна в логах.
         subprocess.run(
             command,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            check=False  # Явно указываем, что не проверяем код возврата
+            stdout=subprocess.DEVNULL,   # Скрываем стандартный вывод
+            stderr=subprocess.DEVNULL,   # Скрываем вывод ошибок
+            text=True,                   # Работаем с текстовыми строками
+            check=False                  # Не проверяем код возврата
         )

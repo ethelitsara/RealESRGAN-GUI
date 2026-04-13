@@ -1,8 +1,11 @@
 """
 Представление приложения RealESRGAN GUI.
 Содержит все UI-компоненты и их компоновку.
+Реализует паттерн View из MVC.
 """
+
 from dataclasses import dataclass
+from typing import Optional
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -16,42 +19,50 @@ from utils import format_path
 
 @dataclass
 class ImageWidgets:
-    """Группа виджетов для вкладки изображений."""
-    input_btn: QPushButton
-    output_btn: QPushButton
-    clear_btn: QPushButton
-    count_label: QLabel
-    output_label: QLabel
-    scale_box: QComboBox
-    model_box: QComboBox
-    advanced_check: QCheckBox
-    tile_input: QLineEdit
-    gpu_input: QLineEdit
-    tta_check: QCheckBox
-    start_btn: QPushButton
-    log_btn: QPushButton
-    clear_log_btn: QPushButton
-    log_output: QTextEdit
+    """
+    Группа виджетов для вкладки изображений.
+    Инкапсулирует все UI элементы для работы с изображениями.
+    """
+    input_btn: QPushButton          # Кнопка выбора файлов
+    output_btn: QPushButton         # Кнопка выбора папки вывода
+    clear_btn: QPushButton          # Кнопка очистки списка
+    count_label: QLabel             # Метка с количеством файлов
+    output_label: QLabel            # Метка с путём вывода
+    scale_box: QComboBox            # Выбор масштаба (2,3,4)
+    model_box: QComboBox            # Выбор модели
+    advanced_check: QCheckBox       # Чекбокс расширенных настроек
+    tile_input: QLineEdit           # Поле ввода размера тайла
+    gpu_input: QLineEdit            # Поле ввода ID GPU
+    tta_check: QCheckBox            # Чекбокс TTA
+    start_btn: QPushButton          # Кнопка старта обработки
+    log_btn: QPushButton            # Кнопка показа/скрытия лога
+    clear_log_btn: QPushButton      # Кнопка очистки лога
+    log_output: QTextEdit           # Текстовое поле для вывода логов
+
 
 @dataclass
 class VideoWidgets:
-    """Группа виджетов для вкладки видео."""
-    input_btn: QPushButton
-    output_btn: QPushButton
-    clear_btn: QPushButton
-    count_label: QLabel
-    output_label: QLabel
-    scale_box: QComboBox
-    model_box: QComboBox
-    keep_temp_check: QCheckBox
-    advanced_check: QCheckBox
-    tile_input: QLineEdit
-    gpu_input: QLineEdit
-    tta_check: QCheckBox
-    start_btn: QPushButton
-    log_btn: QPushButton
-    clear_log_btn: QPushButton
-    log_output: QTextEdit
+    """
+    Группа виджетов для вкладки видео.
+    Инкапсулирует все UI элементы для работы с видео.
+    """
+    input_btn: QPushButton          # Кнопка выбора видео
+    output_btn: QPushButton         # Кнопка выбора папки вывода
+    clear_btn: QPushButton          # Кнопка очистки списка
+    count_label: QLabel             # Метка с количеством видео
+    output_label: QLabel            # Метка с путём вывода
+    scale_box: QComboBox            # Выбор масштаба (2,3,4)
+    model_box: QComboBox            # Выбор модели
+    keep_temp_check: QCheckBox      # Чекбокс сохранения временных кадров
+    advanced_check: QCheckBox       # Чекбокс расширенных настроек
+    tile_input: QLineEdit           # Поле ввода размера тайла
+    gpu_input: QLineEdit            # Поле ввода ID GPU
+    tta_check: QCheckBox            # Чекбокс TTA
+    start_btn: QPushButton          # Кнопка старта обработки
+    log_btn: QPushButton            # Кнопка показа/скрытия лога
+    clear_log_btn: QPushButton      # Кнопка очистки лога
+    log_output: QTextEdit           # Текстовое поле для вывода логов
+
 
 class MainView(QWidget):
     """
@@ -59,13 +70,18 @@ class MainView(QWidget):
     
     Содержит вкладки для работы с изображениями и видео.
     Отвечает только за отображение, не содержит бизнес-логики.
+    Следует принципу разделения ответственности (Separation of Concerns).
     """
+    
+    # Фиксированные размеры окна
+    WINDOW_WIDTH = 320
+    WINDOW_HEIGHT = 420
 
     def __init__(self) -> None:
-        """Инициализирует UI компоненты."""
+        """Инициализирует UI компоненты и создаёт вкладки."""
         super().__init__()
         self.setWindowTitle("RealESRGAN GUI")
-        self.setWindowIcon(QIcon("resources/icon.ico"))
+        self.setWindowIcon(QIcon("resources/icon.ico"))  # Иконка приложения
 
         # Создаём вкладки
         self.tabs = QTabWidget()
@@ -81,7 +97,7 @@ class MainView(QWidget):
         self.setLayout(layout)
 
         # Фиксируем начальный размер окна
-        self.setFixedSize(320, 420)
+        self.setFixedSize(self.WINDOW_WIDTH, self.WINDOW_HEIGHT)
 
     def _create_image_tab(self) -> QWidget:
         """
@@ -137,15 +153,14 @@ class MainView(QWidget):
 
         # === Продвинутые настройки ===
         self.advanced_check = QCheckBox("Продвинутые настройки")
-
         self.tile_input = QLineEdit()
         self.tile_input.setPlaceholderText("Tile size (0 = auto)")
         self.tile_input.hide()
-
+        
         self.gpu_input = QLineEdit()
         self.gpu_input.setPlaceholderText("GPU id (auto/0/1)")
         self.gpu_input.hide()
-
+        
         self.tta_check = QCheckBox("TTA")
         self.tta_check.hide()
 
@@ -236,15 +251,14 @@ class MainView(QWidget):
 
         # === Продвинутые настройки ===
         self.video_advanced_check = QCheckBox("Продвинутые настройки")
-
         self.video_tile_input = QLineEdit()
         self.video_tile_input.setPlaceholderText("Tile size (0 = auto)")
         self.video_tile_input.hide()
-
+        
         self.video_gpu_input = QLineEdit()
         self.video_gpu_input.setPlaceholderText("GPU id (auto/0/1)")
         self.video_gpu_input.hide()
-
+        
         self.video_tta_check = QCheckBox("TTA")
         self.video_tta_check.hide()
 
@@ -282,9 +296,13 @@ class MainView(QWidget):
 
     # === Публичные методы для контроллера ===
 
-    # Получение групп виджетов
     def get_image_widgets(self) -> ImageWidgets:
-        """Возвращает все виджеты вкладки изображений в виде одного объекта."""
+        """
+        Возвращает все виджеты вкладки изображений в виде одного объекта.
+        
+        Returns:
+            ImageWidgets: структурированная группа виджетов для изображений
+        """
         return ImageWidgets(
             input_btn=self.input_btn,
             output_btn=self.output_btn,
@@ -304,7 +322,12 @@ class MainView(QWidget):
         )
 
     def get_video_widgets(self) -> VideoWidgets:
-        """Возвращает все виджеты вкладки видео в виде одного объекта."""
+        """
+        Возвращает все виджеты вкладки видео в виде одного объекта.
+        
+        Returns:
+            VideoWidgets: структурированная группа виджетов для видео
+        """
         return VideoWidgets(
             input_btn=self.video_input_btn,
             output_btn=self.video_output_btn,

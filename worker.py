@@ -71,10 +71,12 @@ class Worker(QThread):
             может завершиться с ошибкой, но мы не хотим, чтобы worker падал — 
             ошибка будет видна в логах.
         """
+        creationflags = subprocess.CREATE_NO_WINDOW
         subprocess.run(
             command,
             stdout=subprocess.DEVNULL,   # Скрываем стандартный вывод
             stderr=subprocess.DEVNULL,   # Скрываем вывод ошибок
             text=True,                   # Работаем с текстовыми строками
-            check=False                  # Не проверяем код возврата
+            check=False,                 # Не проверяем код возврата
+            creationflags=creationflags
         )

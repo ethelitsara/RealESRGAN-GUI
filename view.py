@@ -26,12 +26,12 @@ class MainView(QWidget):
         """Инициализирует UI компоненты."""
         super().__init__()
         self.setWindowTitle("RealESRGAN GUI")
-        self.setWindowIcon(QIcon("resources/icon.jpg"))
+        self.setWindowIcon(QIcon("resources/icon.ico"))
 
         # Создаём вкладки
         self.tabs = QTabWidget()
         self.image_tab = self._create_image_tab()
-        self.video_tab = QLabel("Видео режим (позже)")
+        self.video_tab = self._create_video_tab()
 
         self.tabs.addTab(self.image_tab, "Изображения")
         self.tabs.addTab(self.video_tab, "Видео")
@@ -61,11 +61,17 @@ class MainView(QWidget):
         selection_layout.addWidget(self.input_btn)
         selection_layout.addWidget(self.output_btn)
 
-        # Подписи с выбранными путями
+        # Количество файлов и кнопка очистки
+        input_files_layout = QHBoxLayout()
         self.input_path_label = QLabel("Количество файлов: 0")
         self.input_path_label.setWordWrap(True)
         self.input_path_label.setStyleSheet("color:gray; font-size:12px;")
+        self.input_clear_btn = QPushButton("Очистить список")
+        self.input_clear_btn.setFixedWidth(self.output_btn.sizeHint().width())
+        input_files_layout.addWidget(self.input_path_label)
+        input_files_layout.addWidget(self.input_clear_btn)
 
+        # Папка вывода
         self.output_path_label = QLabel("Папка вывода: не выбрана")
         self.output_path_label.setWordWrap(True)
         self.output_path_label.setStyleSheet("color:gray; font-size:12px;")
@@ -108,8 +114,11 @@ class MainView(QWidget):
         button_layout = QHBoxLayout()
         self.start_btn = QPushButton("Старт")
         self.log_btn = QPushButton("Показать лог")
+        self.clear_log_btn = QPushButton("Очистить лог")
         button_layout.addWidget(self.start_btn)
         button_layout.addWidget(self.log_btn)
+        button_layout.addWidget(self.clear_log_btn)
+        button_layout.addStretch()
 
         # === Лог-вывод ===
         self.log_output = QTextEdit()
@@ -117,7 +126,7 @@ class MainView(QWidget):
 
         # === Сборка layout ===
         layout.addLayout(selection_layout)
-        layout.addWidget(self.input_path_label)
+        layout.addLayout(input_files_layout)
         layout.addWidget(self.output_path_label)
         layout.addLayout(scale_layout)
         layout.addLayout(model_layout)
@@ -126,27 +135,32 @@ class MainView(QWidget):
         layout.addWidget(self.gpu_input)
         layout.addWidget(self.tta_check)
         layout.addLayout(button_layout)
-        layout.addStretch()
         layout.addWidget(self.log_output)
+        layout.addStretch()
+
+        widget.setLayout(layout)
+        return widget
+
+    def _create_video_tab(self) -> QWidget:
+        """
+        Создаёт вкладку для обработки видео.
+        
+        Returns:
+            QWidget: виджет вкладки со всеми элементами управления
+        """
+        widget = QWidget()
+        layout = QVBoxLayout()
+
+        temp_label = QLabel("Видео режим будет добавлен позже")
+        layout.addWidget(temp_label)
+        layout.addStretch()
 
         widget.setLayout(layout)
         return widget
 
     # === Публичные методы для контроллера ===
 
-    def append_log(self, message: str) -> None:
-        """
-        Добавляет сообщение в лог-вывод.
-        
-        Args:
-            message: текст сообщения
-        """
-        self.log_output.append(message)
-
-    def clear_log(self) -> None:
-        """Очищает лог-вывод."""
-        self.log_output.clear()
-
+    # Команды файлов и папок
     def set_input_files_count(self, count: int) -> None:
         """
         Обновляет отображение количества выбранных файлов.
@@ -164,8 +178,9 @@ class MainView(QWidget):
             path: путь к папке
         """
         formatted = format_path(path)
-        self.output_path_label.setText(f"Папка: {formatted}")
+        self.output_path_label.setText(f"Папка: {formatted}")   
 
+    # Команды параметров
     def set_scale_enabled(self, enabled: bool) -> None:
         """
         Включает/отключает выбор масштаба.
@@ -182,6 +197,17 @@ class MainView(QWidget):
     def get_model_name(self) -> str:
         """Возвращает выбранное имя модели."""
         return self.model_box.currentText()
+
+    # Команды скрытого меню
+    def get_advanced_visible(self) -> bool:
+        """Возвращает видимость продвинутых настроек."""
+        return self.advanced_check.isChecked()
+
+    def set_advanced_visible(self, visible: bool) -> None:
+        """Устанавливает видимость продвинутых настроек."""
+        self.tile_input.setVisible(visible)
+        self.gpu_input.setVisible(visible)
+        self.tta_check.setVisible(visible)
 
     def get_tile_size(self) -> int:
         """
@@ -207,15 +233,19 @@ class MainView(QWidget):
         """Возвращает состояние чекбокса TTA."""
         return self.tta_check.isChecked()
 
-    def get_advanced_visible(self) -> bool:
-        """Возвращает видимость продвинутых настроек."""
-        return self.advanced_check.isChecked()
+    # Команды лога
+    def append_log(self, message: str) -> None:
+        """
+        Добавляет сообщение в лог-вывод.
+        
+        Args:
+            message: текст сообщения
+        """
+        self.log_output.append(message)
 
-    def set_advanced_visible(self, visible: bool) -> None:
-        """Устанавливает видимость продвинутых настроек."""
-        self.tile_input.setVisible(visible)
-        self.gpu_input.setVisible(visible)
-        self.tta_check.setVisible(visible)
+    def clear_log(self) -> None:
+        """Очищает лог-вывод."""
+        self.log_output.clear()
 
     def set_log_visible(self, visible: bool) -> None:
         """Устанавливает видимость панели лога."""
